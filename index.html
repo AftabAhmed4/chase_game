@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Pro Chess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  background:linear-gradient(135deg,#0f172a 0%,#1a1f3a 50%,#0f172a 100%);
+  font-family:'Inter',sans-serif;
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  padding:8px;
+  overflow-x:hidden;
+}
+
+#startScreen{
+  text-align:center;
+  padding:20px;
+  width:100%;
+  max-width:500px;
+}
+
+#startScreen h1{
+  font-size:clamp(28px,8vw,52px);
+  margin-bottom:30px;
+  font-family:'Montserrat',sans-serif;
+  font-weight:800;
+  letter-spacing:2px;
+  background:linear-gradient(135deg,#3b82f6 0%,#8b5cf6 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  text-shadow:0 0 30px rgba(59,130,246,0.3);
+  animation:fadeInDown 0.8s ease-out;
+}
+
+.start-btn{
+  padding:18px 35px;
+  font-size:clamp(14px,4vw,18px);
+  margin:15px 5px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:700;
+  font-family:'Montserrat',sans-serif;
+  min-height:48px;
+  width:100%;
+  max-width:200px;
+  transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 4px 15px rgba(0,0,0,0.3);
+  position:relative;
+  overflow:hidden;
+}
+
+.start-btn::before{
+  content:'';
+  position:absolute;
+  top:0;
+  left:-100%;
+  width:100%;
+  height:100%;
+  background:rgba(255,255,255,0.2);
+  transition:left 0.4s ease-out;
+  z-index:-1;
+}
+
+.start-btn:hover::before{
+  left:100%;
+}
+
+.start-btn:hover{
+  transform:translateY(-4px);
+  box-shadow:0 8px 25px rgba(0,0,0,0.4);
+}
+
+.start-btn:active{
+  transform:translateY(-2px);
+}
+
+#gameUI{
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  width:100%;
+  max-width:720px;
+  padding:12px;
+  background:linear-gradient(180deg,rgba(30,41,59,0.5) 0%,rgba(15,23,42,0.5) 100%);
+  border-radius:20px;
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(124,58,237,0.2);
+}
+
+#gameUI h2{
+  font-size:clamp(18px,5vw,28px);
+  margin:8px 0 12px 0;
+  font-family:'Montserrat',sans-serif;
+  font-weight:700;
+  letter-spacing:1px;
+  background:linear-gradient(135deg,#7c3aed 0%,#06b6d4 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+
+.top{
+  display:flex;
+  gap:clamp(10px,5vw,40px);
+  margin-bottom:12px;
+  font-size:clamp(12px,3.5vw,16px);
+  flex-wrap:wrap;
+  justify-content:center;
+  width:100%;
+}
+
+.top div{
+  background:rgba(124,58,237,0.1);
+  padding:10px 20px;
+  border-radius:10px;
+  border:1px solid rgba(124,58,237,0.3);
+  font-weight:600;
+  font-family:'Montserrat',sans-serif;
+  min-width:130px;
+}
+
+.board{
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  grid-template-rows:repeat(8,1fr);
+  border:5px solid #7c3aed;
+  box-shadow:
+    0 0 40px rgba(124,58,237,0.6),
+    0 0 80px rgba(124,58,237,0.3),
+    inset 0 0 20px rgba(124,58,237,0.1);
+  aspect-ratio:1;
+  width:100%;
+  max-width:480px;
+  border-radius:12px;
+  overflow:hidden;
+  background:#0f172a;
+  transition:box-shadow 0.3s ease;
+  margin:0 auto;
+}
+
+.board:hover{
+  box-shadow:
+    0 0 50px rgba(124,58,237,0.8),
+    0 0 100px rgba(124,58,237,0.4),
+    inset 0 0 20px rgba(124,58,237,0.15);
+}
+
+.cell{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:clamp(24px,6vw,44px);
+  cursor:pointer;
+  position:relative;
+  aspect-ratio:1;
+  transition:all 0.2s ease;
+}
+
+.cell:hover{
+  filter:brightness(1.1);
+}
+
+.light{background:#e2e8f0;}
+.dark{background:#475569;}
+.white{color:white;text-shadow:0 0 4px black;}
+.black{color:#111827;}
+.selected{
+  outline:4px solid #fbbf24;
+  background-color:rgba(251,191,36,0.2)!important;
+  box-shadow:inset 0 0 10px rgba(251,191,36,0.3);
+}
+
+.move-dot::after{
+  content:'';
+  width:clamp(8px,1.5vw,14px);
+  height:clamp(8px,1.5vw,14px);
+  border-radius:50%;
+  background:rgba(34,197,94,0.7);
+  position:absolute;
+  animation:pulse 2s infinite;
+}
+
+.capture-dot::after{
+  content:'';
+  width:clamp(12px,2vw,18px);
+  height:clamp(12px,2vw,18px);
+  border-radius:50%;
+  border:2px solid rgba(239,68,68,0.9);
+  position:absolute;
+  animation:pulse 2s infinite;
+}
+
+@keyframes fadeInDown{
+  from{
+    opacity:0;
+    transform:translateY(-20px);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+@keyframes fadeIn{
+  from{opacity:0;}
+  to{opacity:1;}
+}
+
+@keyframes slideDown{
+  from{
+    opacity:0;
+    transform:translateY(-30px);
+  }
+  to{
+    opacity:1;
+    transform:translateY(0);
+  }
+}
+
+@keyframes pulse{
+  0%,100%{
+    transform:scale(1);
+    opacity:0.7;
+  }
+  50%{
+    transform:scale(1.2);
+    opacity:1;
+  }
+}
+
+.game-container{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  align-items:center;
+  width:100%;
+  justify-content:center;
+}
+
+.side-panel{
+  width:100%;
+  text-align:center;
+  background:rgba(30,41,59,0.6);
+  padding:12px 15px;
+  border-radius:10px;
+  border:1px solid rgba(124,58,237,0.2);
+  backdrop-filter:blur(5px);
+}
+
+.side-panel h3{
+  font-size:clamp(11px,3vw,14px);
+  margin:0 0 10px 0;
+  font-family:'Montserrat',sans-serif;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  color:#06b6d4;
+}
+
+.captured-box{
+  min-height:60px;
+  font-size:clamp(18px,4vw,28px);
+  padding:12px;
+  border:2px solid rgba(124,58,237,0.3);
+  border-radius:10px;
+  background:linear-gradient(135deg,rgba(15,23,42,0.7) 0%,rgba(30,41,59,0.7) 100%);
+  word-wrap:break-word;
+  overflow-wrap:break-word;
+  box-shadow:inset 0 0 15px rgba(124,58,237,0.1);
+}
+
+#overlay{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:rgba(0,0,0,0.92);
+  backdrop-filter:blur(8px);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  font-size:clamp(20px,5vw,36px);
+  z-index:999;
+  padding:20px;
+  animation:fadeIn 0.4s ease-out;
+}
+
+#msg{
+  font-family:'Montserrat',sans-serif;
+  font-weight:800;
+  letter-spacing:2px;
+  background:linear-gradient(135deg,#22c55e 0%,#06b6d4 100%);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  margin-bottom:30px;
+  animation:slideDown 0.6s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+#overlay button{
+  margin-top:20px;
+  padding:16px 32px;
+  background:linear-gradient(135deg,#22c55e 0%,#16a34a 100%);
+  color:white;
+  border:none;
+  border-radius:12px;
+  font-size:clamp(14px,4vw,18px);
+  font-weight:700;
+  font-family:'Montserrat',sans-serif;
+  min-height:48px;
+  min-width:160px;
+  cursor:pointer;
+  box-shadow:0 4px 15px rgba(34,197,94,0.3);
+  transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+  text-transform:uppercase;
+  letter-spacing:1px;
+}
+
+#overlay button:hover{
+  transform:translateY(-3px);
+  box-shadow:0 8px 25px rgba(34,197,94,0.5);
+}
+
+#overlay button:active{
+  transform:translateY(-1px);
+}
+
+/* MOBILE DEVICES (up to 480px) */
+@media(max-width:480px){
+  body{
+    padding:5px;
+  }
+
+  #startScreen{
+    padding:15px;
+  }
+
+  #gameUI{
+    padding:5px;
+    border-radius:15px;
+  }
+
+  .top{
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:15px;
+  }
+
+  .top div{
+    min-width:140px;
+  }
+
+  .game-container{
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .board{
+    max-width:100vw;
+    border:3px solid #7c3aed;
+  }
+
+  .side-panel{
+    width:100%;
+    min-width:unset;
+    flex:0 1 100%;
+    padding:15px 12px;
+  }
+
+  .captured-box{
+    min-height:60px;
+  }
+}
+
+/* TABLET (481px to 768px) */
+@media(min-width:481px) and (max-width:768px){
+  .board{
+    max-width:500px;
+  }
+
+  .game-container{
+    flex-direction:column;
+  }
+
+  .side-panel{
+    width:100%;
+    min-width:unset;
+    flex:0 1 100%;
+  }
+
+  #gameUI{
+    max-width:550px;
+  }
+}
+
+/* DESKTOP (769px and above) */
+@media(min-width:769px){
+  .board{
+    max-width:500px;
+  }
+
+  .side-panel:hover{
+    background:rgba(30,41,59,0.8);
+    border-color:rgba(124,58,237,0.5);
+  }
+}
+
+/* LANDSCAPE MODE */
+@media(max-height:500px){
+  body{
+    min-height:auto;
+    padding:5px;
+  }
+
+  #gameUI{
+    margin:10px 0;
+    padding:5px;
+  }
+
+  .game-container{
+    flex-wrap:nowrap;
+  }
+
+  .top{
+    flex-direction:row;
+    gap:10px;
+    margin-bottom:10px;
+  }
+
+  .side-panel{
+    flex:0 1 100px;
+    padding:12px 10px;
+  }
+
+  .captured-box{
+    min-height:50px;
+    font-size:clamp(16px,3vw,24px);
+  }
+
+  .board{
+    max-width:400px;
+  }
+
+  #startScreen h1{
+    margin-bottom:15px;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen">
+  <h1>♟ ADVANCED PRO CHESS</h1>
+  <button class="start-btn" style="background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);color:white;" onclick="launchGame('friend')">👥 Friend</button>
+  <button class="start-btn" style="background:linear-gradient(135deg,#22c55e 0%,#16a34a 100%);color:white;" onclick="launchGame('ai')">🤖 AI Mode</button>
+</div>
+
+<!-- GAME UI -->
+<div id="gameUI">
+  <h2>♟ PRO CHESS BATTLE</h2>
+
+  <div class="top">
+    <div>⏱ White: <span id="wt">800</span></div>
+    <div>⏱ Black: <span id="bt">800</span></div>
+  </div>
+
+  <div class="game-container">
+    
+    <div class="side-panel">
+      <h3>Captured White</h3>
+      <div id="capturedWhite" class="captured-box"></div>
+    </div>
+
+    <div id="board" class="board"></div>
+
+    <div class="side-panel">
+      <h3>Captured Black</h3>
+      <div id="capturedBlack" class="captured-box color-black"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="overlay">
+  <div id="msg">Winner</div>
+  <button onclick="restartGame()">Restart Game</button>
+</div>
+
+<script>
+const P={
+r:"♜",n:"♞",b:"♝",q:"♛",k:"♚",p:"♟",
+R:"♖",N:"♘",B:"♗",Q:"♕",K:"♔",P:"♙"
+};
+
+const pieceValue={p:10,n:30,b:30,r:50,q:90,k:1000};
+
+// GLOBAL VARIABLES
+let board = [];
+let turn = "white";
+let sel = null;
+let mode = "friend";
+let gameOver = false;
+
+let capturedWhite = [];
+let capturedBlack = [];
+
+let whiteTime = 800;
+let blackTime = 800;
+let timer;
+let hints = [];
+
+// START SCREEN
+function launchGame(selectedMode){
+  mode = selectedMode;
+
+  document.getElementById("startScreen").innerHTML = `
+    <h1>Game Starting In...</h1>
+    <h2 id="countdown">3</h2>
+  `;
+
+  let count = 3;
+
+  let cd = setInterval(()=>{
+    count--;
+
+    if(count > 0){
+      document.getElementById("countdown").innerText = count;
+    }
+    else if(count === 0){
+      document.getElementById("countdown").innerText = "GO!";
+    }
+    else{
+      clearInterval(cd);
+      document.getElementById("startScreen").style.display = "none";
+      document.getElementById("gameUI").style.display = "flex";
+      start(mode);
+    }
+
+  },800);
+}
+
+// RESTART
+function restartGame(){
+  document.getElementById("overlay").style.display = "none";
+  start(mode);
+}
+
+// START GAME
+function start(m){
+  mode = m;
+  turn = "white";
+  sel = null;
+  gameOver = false;
+
+  whiteTime = 800;
+  blackTime = 800;
+
+  capturedWhite = [];
+  capturedBlack = [];
+
+  clearInterval(timer);
+
+  board = [
+    ["r","n","b","q","k","b","n","r"],
+    ["p","p","p","p","p","p","p","p"],
+    ["","","","","","","",""],
+    ["","","","","","","",""],
+    ["","","","","","","",""],
+    ["","","","","","","",""],
+    ["P","P","P","P","P","P","P","P"],
+    ["R","N","B","Q","K","B","N","R"]
+  ];
+
+  startTimer();
+  draw();
+}
+
+// TIMER
+function startTimer(){
+  timer = setInterval(()=>{
+    if(gameOver) return;
+
+    if(turn === "white") whiteTime--;
+    else blackTime--;
+
+    document.getElementById("wt").innerText = whiteTime;
+    document.getElementById("bt").innerText = blackTime;
+
+    if(whiteTime <= 0) endGame("BLACK WINS ⏱");
+    if(blackTime <= 0) endGame("WHITE WINS ⏱");
+
+  },1000);
+}
+
+// DRAW BOARD
+function draw(){
+  const b = document.getElementById("board");
+  b.innerHTML = "";
+
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+
+      let d = document.createElement("div");
+      d.className = "cell " + ((r+c)%2 ? "dark" : "light");
+
+      d.dataset.r = r;
+      d.dataset.c = c;
+
+      let p = board[r][c];
+
+      if(sel && sel.r === r && sel.c === c){
+        d.classList.add("selected");
+      }
+
+      if(p){
+        d.innerHTML = P[p];
+        d.classList.add(p===p.toUpperCase() ? "white" : "black");
+      }
+
+      d.onclick = ()=>click(r,c);
+
+      b.appendChild(d);
+    }
+  }
+
+  highlightHints();
+
+  document.getElementById("capturedWhite").innerHTML =
+    capturedWhite.map(p=>P[p]).join(" ");
+
+  document.getElementById("capturedBlack").innerHTML =
+    capturedBlack.map(p=>P[p]).join(" ");
+}
+
+// CLICK
+function click(r,c){
+  if(gameOver) return;
+
+  clearHints();
+
+  let p = board[r][c];
+
+  if(!sel){
+    if(p && isTurn(p)){
+      sel = {r,c};
+      showHints(r,c);
+    }
+
+    draw();
+    return;
+  }
+
+  if(move(sel.r,sel.c,r,c)){
+    sel = null;
+
+    turn = turn === "white" ? "black" : "white";
+
+    draw();
+
+    if(mode === "ai" && turn === "black"){
+      setTimeout(aiMove,300);
+    }
+
+    return;
+  }
+
+  sel = null;
+  draw();
+}
+
+// TURN CHECK
+function isTurn(p){
+  return turn === "white"
+    ? p === p.toUpperCase()
+    : p === p.toLowerCase();
+}
+
+// MOVE
+function move(fr,fc,tr,tc){
+
+  let p = board[fr][fc];
+  let t = board[tr][tc];
+
+  if(t && isTurn(t)) return false;
+  if(!legal(fr,fc,tr,tc)) return false;
+
+  // CAPTURE
+  if(t){
+    if(t === t.toUpperCase()) capturedWhite.push(t);
+    else capturedBlack.push(t);
+  }
+
+  // KING CAPTURE
+  if(t && (t === "K" || t === "k")){
+    endGame((turn === "white" ? "WHITE" : "BLACK") + " WINS 👑");
+  }
+
+  board[tr][tc] = p;
+  board[fr][fc] = "";
+
+  // PROMOTION
+  if(p === "P" && tr === 0) board[tr][tc] = "Q";
+  if(p === "p" && tr === 7) board[tr][tc] = "q";
+
+  return true;
+}
+
+// END GAME
+function endGame(msg){
+  gameOver = true;
+  clearInterval(timer);
+
+  document.getElementById("msg").innerText = msg;
+  document.getElementById("overlay").style.display = "flex";
+}
+
+// PATH CHECK
+function pathClear(fr,fc,tr,tc){
+
+  let dr = Math.sign(tr-fr);
+  let dc = Math.sign(tc-fc);
+
+  let r = fr + dr;
+  let c = fc + dc;
+
+  while(r !== tr || c !== tc){
+    if(board[r][c] !== "") return false;
+
+    r += dr;
+    c += dc;
+  }
+
+  return true;
+}
+
+// LEGAL MOVES
+function legal(fr,fc,tr,tc){
+
+  let p = board[fr][fc];
+  let t = board[tr][tc];
+
+  if(t && isTurn(t)) return false;
+
+  let dr = tr-fr;
+  let dc = tc-fc;
+  let ap = Math.abs;
+
+  switch(p.toLowerCase()){
+
+    case "p":
+      let dir = p==="P" ? -1 : 1;
+
+      if(dc===0 && !t && dr===dir) return true;
+
+      if(dc===0 && !t && dr===2*dir &&
+        ((p==="P"&&fr===6)||(p==="p"&&fr===1)) &&
+        board[fr+dir][fc]==="") return true;
+
+      if(ap(dc)===1 && dr===dir && t) return true;
+
+      return false;
+
+    case "r":
+      return (fr===tr || fc===tc) &&
+        pathClear(fr,fc,tr,tc);
+
+    case "b":
+      return ap(dr)===ap(dc) &&
+        pathClear(fr,fc,tr,tc);
+
+    case "q":
+      return (fr===tr || fc===tc || ap(dr)===ap(dc)) &&
+        pathClear(fr,fc,tr,tc);
+
+    case "n":
+      return (ap(dr)===2 && ap(dc)===1) ||
+             (ap(dr)===1 && ap(dc)===2);
+
+    case "k":
+      return ap(dr)<=1 && ap(dc)<=1;
+  }
+
+  return false;
+}
+
+// ADVANCED AI
+function aiMove(){
+
+  if(gameOver) return;
+
+  let bestMoves = [];
+  let bestScore = -99999;
+
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+
+      let p = board[r][c];
+
+      if(p && p===p.toLowerCase()){
+
+        for(let tr=0;tr<8;tr++){
+          for(let tc=0;tc<8;tc++){
+
+            if(legal(r,c,tr,tc)){
+
+              let target = board[tr][tc];
+              let score = 0;
+
+              if(target){
+                score += pieceValue[target.toLowerCase()] || 0;
+              }
+
+              if(target==="K") score = 100000;
+
+              score += Math.random()*20;
+              score += tr*2;
+
+              if(score > bestScore){
+                bestScore = score;
+                bestMoves = [[r,c,tr,tc]];
+              }
+              else if(score === bestScore){
+                bestMoves.push([r,c,tr,tc]);
+              }
+            }
+
+          }
+        }
+
+      }
+
+    }
+  }
+
+  if(bestMoves.length){
+
+    let moveChoice =
+      bestMoves[Math.floor(Math.random()*bestMoves.length)];
+
+    setTimeout(()=>{
+      move(...moveChoice);
+      turn = "white";
+      draw();
+    },300);
+  }
+}
+
+// MOVE HINTS
+function getMoves(r,c){
+  let m = [];
+
+  for(let i=0;i<8;i++){
+    for(let j=0;j<8;j++){
+
+      if(legal(r,c,i,j)){
+        m.push({
+          r:i,
+          c:j,
+          cap:board[i][j]
+        });
+      }
+
+    }
+  }
+
+  return m;
+}
+
+function showHints(r,c){
+  hints = getMoves(r,c);
+}
+
+function highlightHints(){
+
+  document.querySelectorAll(".cell").forEach(cell=>{
+
+    let r = +cell.dataset.r;
+    let c = +cell.dataset.c;
+
+    hints.forEach(h=>{
+
+      if(h.r===r && h.c===c){
+
+        if(h.cap) cell.classList.add("capture-dot");
+        else cell.classList.add("move-dot");
+
+      }
+
+    });
+
+  });
+
+}
+
+function clearHints(){
+  hints = [];
+}
+</script>
+
+</body>
+</html>
